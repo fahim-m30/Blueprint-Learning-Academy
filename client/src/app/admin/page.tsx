@@ -207,6 +207,7 @@ export default function AdminPortalPage() {
   const createCategory = 'Civil Engineering & Real Estate';
   const [createShortDesc, setCreateShortDesc] = useState('');
   const [createFullDesc, setCreateFullDesc] = useState('');
+  const [createIncludedTopics, setCreateIncludedTopics] = useState('');
   const [createDurationDays, setCreateDurationDays] = useState(30);
   const [createTotalClasses, setCreateTotalClasses] = useState(8);
   const [createPrice, setCreatePrice] = useState(999);
@@ -1407,6 +1408,12 @@ export default function AdminPortalPage() {
   // 7. Create Course
   const handleCreateCourseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const syllabus = createIncludedTopics
+      .split(/\r?\n/)
+      .map((topic) => topic.trim())
+      .filter(Boolean)
+      .map((title, index) => ({ classNumber: index + 1, title, topics: [] }));
+
     const res = await apiRequest('/admin/courses', {
       method: 'POST',
       body: JSON.stringify({
@@ -1419,6 +1426,7 @@ export default function AdminPortalPage() {
         price: createPrice,
         regularPrice: createRegularPrice,
         whatsappGroupLink: createWhatsappLink,
+        syllabus,
       }),
     });
 
@@ -1428,6 +1436,7 @@ export default function AdminPortalPage() {
       setCreateTitle('');
       setCreateShortDesc('');
       setCreateFullDesc('');
+      setCreateIncludedTopics('');
       loadAdminData();
     } else {
       showAlert(res.message || 'Error creating course.', 'error');
@@ -6278,6 +6287,17 @@ export default function AdminPortalPage() {
                   value={createFullDesc}
                   onChange={(e) => setCreateFullDesc(e.target.value)}
                   placeholder="Comprehensive description of the course..."
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 outline-none"
+                ></textarea>
+              </div>
+
+              <div>
+                <label className="block text-slate-600 mb-1">Included Topics (one topic per line)</label>
+                <textarea
+                  rows={4}
+                  value={createIncludedTopics}
+                  onChange={(e) => setCreateIncludedTopics(e.target.value)}
+                  placeholder={'e.g. Project Lifecycle & Drawing Reading\nSoil Investigation, Excavation & Dewatering\nPiling & Deep Foundations Execution'}
                   className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 outline-none"
                 ></textarea>
               </div>
