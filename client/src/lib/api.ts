@@ -116,12 +116,16 @@ export async function apiRequest<T = any>(
       signal: controller ? controller.signal : undefined,
     });
 
-    // Auto-fallback: If remote backend returns 404 for a CV or Chat endpoint, retry immediately via local Vercel API
-    if (response.status === 404 && !isLocalServerlessEndpoint && (cleanEndpoint.includes('/cv') || cleanEndpoint.includes('/chat'))) {
+    // A few non-critical management endpoints are still served by the Express backend.
+    // Keep local serverless routes instant, but transparently preserve those actions when
+    // their matching local route has not been deployed yet.
+    if (response.status === 404 && isLocalServerlessEndpoint) {
       try {
-        response = await fetch(`/api${cleanEndpoint}`, {
+        response = await fetch(`${API_BASE_URL}${cleanEndpoint}`, {
+          cache: 'no-store',
           ...options,
           headers,
+          signal: controller ? controller.signal : undefined,
         });
       } catch {}
     }
