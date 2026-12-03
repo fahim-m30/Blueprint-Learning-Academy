@@ -207,7 +207,7 @@ export default function AdminPortalPage() {
   const createCategory = 'Civil Engineering & Real Estate';
   const [createShortDesc, setCreateShortDesc] = useState('');
   const [createFullDesc, setCreateFullDesc] = useState('');
-  const [createIncludedTopics, setCreateIncludedTopics] = useState('');
+  const [createSyllabus, setCreateSyllabus] = useState([{ title: '', topicsText: '' }]);
   const [createDurationDays, setCreateDurationDays] = useState(30);
   const [createTotalClasses, setCreateTotalClasses] = useState(8);
   const [createPrice, setCreatePrice] = useState(999);
@@ -1408,11 +1408,16 @@ export default function AdminPortalPage() {
   // 7. Create Course
   const handleCreateCourseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const syllabus = createIncludedTopics
-      .split(/\r?\n/)
-      .map((topic) => topic.trim())
-      .filter(Boolean)
-      .map((title, index) => ({ classNumber: index + 1, title, topics: [] }));
+    const syllabus = createSyllabus
+      .map((item, index) => ({
+        classNumber: index + 1,
+        title: item.title.trim(),
+        topics: item.topicsText
+          .split(/\r?\n/)
+          .map((topic) => topic.trim())
+          .filter(Boolean),
+      }))
+      .filter((item) => item.title);
 
     const res = await apiRequest('/admin/courses', {
       method: 'POST',
@@ -1436,7 +1441,7 @@ export default function AdminPortalPage() {
       setCreateTitle('');
       setCreateShortDesc('');
       setCreateFullDesc('');
-      setCreateIncludedTopics('');
+      setCreateSyllabus([{ title: '', topicsText: '' }]);
       loadAdminData();
     } else {
       showAlert(res.message || 'Error creating course.', 'error');
@@ -6291,15 +6296,48 @@ export default function AdminPortalPage() {
                 ></textarea>
               </div>
 
-              <div>
-                <label className="block text-slate-600 mb-1">Included Topics (one topic per line)</label>
-                <textarea
-                  rows={4}
-                  value={createIncludedTopics}
-                  onChange={(e) => setCreateIncludedTopics(e.target.value)}
-                  placeholder={'e.g. Project Lifecycle & Drawing Reading\nSoil Investigation, Excavation & Dewatering\nPiling & Deep Foundations Execution'}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-900 outline-none"
-                ></textarea>
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-slate-600">Class-by-class syllabus</label>
+                  <p className="text-xs text-slate-500 mt-0.5">Enter each class title and its topics separately. Topics will appear as chips under that class.</p>
+                </div>
+                {createSyllabus.map((item, index) => (
+                  <div key={index} className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-xs font-bold text-blue-700">Class {index + 1}</span>
+                      {createSyllabus.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setCreateSyllabus((prev) => prev.filter((_, itemIndex) => itemIndex !== index))}
+                          className="text-xs font-semibold text-red-600 hover:text-red-700"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={item.title}
+                      onChange={(e) => setCreateSyllabus((prev) => prev.map((entry, itemIndex) => itemIndex === index ? { ...entry, title: e.target.value } : entry))}
+                      placeholder="Class title — e.g. Project Lifecycle & Drawing Reading Foundations"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 outline-none"
+                    />
+                    <textarea
+                      rows={3}
+                      value={item.topicsText}
+                      onChange={(e) => setCreateSyllabus((prev) => prev.map((entry, itemIndex) => itemIndex === index ? { ...entry, topicsText: e.target.value } : entry))}
+                      placeholder={'Topics — one per line\nArchitectural vs structural drawings\nLevels and grids\nGeneral notes reading'}
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 outline-none"
+                    />
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setCreateSyllabus((prev) => [...prev, { title: '', topicsText: '' }])}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add another class
+                </button>
               </div>
 
               <div className="flex justify-end gap-2 pt-3">

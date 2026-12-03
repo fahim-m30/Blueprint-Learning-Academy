@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/mongodb';
 import { DEFAULT_COURSES } from '@/lib/initialData';
 import { checkRateLimit } from '@/lib/rateLimiter';
+import { normalizeCourseSyllabi } from '@/lib/syllabus';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,9 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      courses,
+      // Repair topic-less legacy records before they reach the public modal.
+      // Newer/custom courses are left untouched.
+      courses: normalizeCourseSyllabi(courses),
     });
   } catch (err: any) {
     console.error('Error fetching public courses:', err);

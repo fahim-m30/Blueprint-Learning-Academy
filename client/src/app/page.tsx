@@ -8,6 +8,7 @@ import EnrollmentModal from '@/components/EnrollmentModal';
 import { apiRequest } from '@/lib/api';
 import { Course, SiteSettings, CourseNotice } from '@/lib/types';
 import { DEFAULT_COURSES, DEFAULT_SETTINGS } from '@/lib/initialData';
+import { normalizeCourseSyllabi } from '@/lib/syllabus';
 import {
   Clock,
   BookOpen,
@@ -121,7 +122,9 @@ export default function HomePage() {
       const cachedSettings = localStorage.getItem('bpa_cached_settings');
       if (cachedCourses) {
         const parsed = JSON.parse(cachedCourses);
-        if (Array.isArray(parsed) && parsed.length > 0) setCourses(parsed);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setCourses(normalizeCourseSyllabi(parsed));
+        }
       }
       if (cachedSettings) {
         const parsed = JSON.parse(cachedSettings);
@@ -152,9 +155,10 @@ export default function HomePage() {
       ]);
 
       if (coursesRes.success && coursesRes.data?.courses && coursesRes.data.courses.length > 0) {
-        setCourses(coursesRes.data.courses);
+        const normalizedCourses = normalizeCourseSyllabi(coursesRes.data.courses);
+        setCourses(normalizedCourses);
         try {
-          localStorage.setItem('bpa_cached_courses', JSON.stringify(coursesRes.data.courses));
+          localStorage.setItem('bpa_cached_courses', JSON.stringify(normalizedCourses));
         } catch {}
       }
       if (settingsRes.success && settingsRes.data?.settings) {
